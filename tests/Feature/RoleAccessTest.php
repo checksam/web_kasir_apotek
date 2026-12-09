@@ -112,7 +112,7 @@ class RoleAccessTest extends TestCase
         $this->actingAs($this->pelanggan)
             ->get(route('pelanggan.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Pelanggan');
+            ->assertSee('Katalog &amp; Pemesanan Mandiri Pelanggan', false);
 
         $this->assertSame('pelanggan', $this->pelanggan->getRoleNames()->first());
         $this->assertNotNull($this->pelanggan->customer);

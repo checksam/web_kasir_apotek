@@ -45,7 +45,7 @@ class AuthController extends Controller
 
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             return back()->withErrors([
-                'email' => 'Email atau password salah.',
+                'email' => 'Email atau kata sandi salah, atau akun tidak aktif.',
             ])->onlyInput('email');
         }
 

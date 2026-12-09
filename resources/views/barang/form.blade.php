@@ -47,6 +47,26 @@
                 @error('unit') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
             </div>
             <div>
+                <label for="manufacturer" class="mb-1.5 block text-sm font-medium">Produsen / Merek</label>
+                <input id="manufacturer" name="manufacturer" maxlength="255" value="{{ old('manufacturer', $item->manufacturer) }}" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                @error('manufacturer') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="package_size" class="mb-1.5 block text-sm font-medium">Kemasan</label>
+                <input id="package_size" name="package_size" maxlength="100" value="{{ old('package_size', $item->package_size) }}" placeholder="10 Tablet, Botol 60 ml" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                @error('package_size') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+            </div>
+            <div class="sm:col-span-2">
+                <label for="description" class="mb-1.5 block text-sm font-medium">Deskripsi / Kandungan / Keluhan</label>
+                <textarea id="description" name="description" rows="2" maxlength="2000" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">{{ old('description', $item->description) }}</textarea>
+                @error('description') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+            </div>
+            <div class="sm:col-span-2">
+                <label for="search_keywords" class="mb-1.5 block text-sm font-medium">Kata Kunci Pencarian</label>
+                <input id="search_keywords" name="search_keywords" maxlength="1000" value="{{ old('search_keywords', $item->search_keywords) }}" placeholder="Contoh: parasetamol, sakit kepala, flu" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                @error('search_keywords') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
                 <label for="selling_price" class="mb-1.5 block text-sm font-medium">Harga Jual</label>
                 <input id="selling_price" name="selling_price" type="text" inputmode="decimal" required value="{{ old('selling_price', $item->selling_price) }}" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
                 @error('selling_price') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
@@ -55,6 +75,11 @@
                 <label for="harga_beli" class="mb-1.5 block text-sm font-medium">Harga Beli</label>
                 <input id="harga_beli" name="harga_beli" type="text" inputmode="decimal" required value="{{ old('harga_beli', $item->harga_beli ?? '0.00') }}" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
                 @error('harga_beli') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="promo_price" class="mb-1.5 block text-sm font-medium">Harga Promo (opsional)</label>
+                <input id="promo_price" name="promo_price" type="text" inputmode="decimal" value="{{ old('promo_price', $item->promo_price) }}" placeholder="Kosongkan jika tidak promo" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                @error('promo_price') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="minimum_stock" class="mb-1.5 block text-sm font-medium">Stok Minimum</label>

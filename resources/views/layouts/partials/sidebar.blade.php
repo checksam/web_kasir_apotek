@@ -120,7 +120,7 @@
         <!-- Section: REPORT -->
         <div>
             <div class="px-3.5 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                REPORT
+                LAPORAN
             </div>
             <div class="space-y-1">
                 @role('admin')
@@ -142,6 +142,16 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                     </svg>
                     <span>Laporan Penjualan</span>
+                </a>
+                @endhasanyrole
+
+                @hasanyrole('admin|kasir')
+                <a href="{{ route('reports.stok') }}"
+                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('reports.stok') ? 'bg-[#0e83a2] text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19V5m0 14h16M8 15V9m4 6V5m4 10v-4" />
+                    </svg>
+                    <span>Laporan Stok</span>
                 </a>
                 @endhasanyrole
 

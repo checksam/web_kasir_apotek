@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\BatchObat;
+use App\Models\DetailPenjualan;
 use App\Models\Item;
 use App\Models\Pembelian;
+use App\Models\Penjualan;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -222,6 +224,168 @@ class MasterDataTest extends TestCase
         $this->assertDatabaseMissing('pembelian', ['purchase_number' => 'INV-PURCHASE-INVALID']);
     }
 
+    public function test_pending_purchase_can_be_completed_once_and_updates_summaries_and_report(): void
+    {
+        $purchase = $this->createPendingPurchase('INV-PURCHASE-STATUS-001', 'BATCH-STATUS-001', 8);
+        $purchase->update(['purchase_date' => today()->subDays(45)]);
+        $item = Item::where('item_code', 'MED-QA')->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->put(route('purchases.status.update'), [
+                'purchase_ids' => [$purchase->id],
+                'status' => 'completed',
+            ])
+            ->assertRedirect(route('transactions.pembelian.index'));
+
+        $this->assertSame('completed', $purchase->fresh()->status);
+        $this->assertSame(8, $item->fresh()->stock);
+        $this->assertDatabaseHas('batch_obat', [
+            'item_id' => $item->id,
+            'batch_number' => 'BATCH-STATUS-001',
+            'quantity' => 8,
+        ]);
+        $this->assertSame(1, BatchObat::where('batch_number', 'BATCH-STATUS-001')->count());
+
+        $this->actingAs($this->admin)
+            ->put(route('purchases.status.update'), [
+                'purchase_ids' => [$purchase->id],
+                'status' => 'completed',
+            ])
+            ->assertRedirect(route('transactions.pembelian.index'));
+        $this->assertSame(8, $item->fresh()->stock);
+        $this->assertSame(1, BatchObat::where('batch_number', 'BATCH-STATUS-001')->count());
+
+        $this->actingAs($this->admin)
+            ->get(route('transactions.pembelian.index'))
+            ->assertViewHas('pendingCount', 0)
+            ->assertViewHas('receivedCount', 1);
+        $this->actingAs($this->admin)
+            ->get(route('reports.pembelian', [
+                'start_date' => today()->subDays(60)->toDateString(),
+                'end_date' => today()->toDateString(),
+            ]))
+            ->assertViewHas('completedCount', 1)
+            ->assertViewHas('pendingCount', 0);
+    }
+
+    public function test_completed_purchase_can_return_to_pending_only_when_its_batch_is_unused(): void
+    {
+        $purchase = $this->createPendingPurchase('INV-PURCHASE-STATUS-002', 'BATCH-STATUS-002', 5);
+        $item = Item::where('item_code', 'MED-QA')->firstOrFail();
+        $this->actingAs($this->admin)->put(route('purchases.status.update'), [
+            'purchase_ids' => [$purchase->id],
+            'status' => 'completed',
+        ])->assertRedirect(route('transactions.pembelian.index'));
+
+        $this->put(route('purchases.status.update'), [
+            'purchase_ids' => [$purchase->id],
+            'status' => 'pending',
+        ])->assertRedirect(route('transactions.pembelian.index'));
+
+        $this->assertSame('pending', $purchase->fresh()->status);
+        $this->assertSame(0, $item->fresh()->stock);
+        $this->assertDatabaseMissing('batch_obat', ['batch_number' => 'BATCH-STATUS-002']);
+        $this->get(route('transactions.pembelian.index'))
+            ->assertViewHas('pendingCount', 1)
+            ->assertViewHas('receivedCount', 0);
+        $this->get(route('reports.pembelian'))
+            ->assertViewHas('completedCount', 0)
+            ->assertViewHas('pendingCount', 1);
+    }
+
+    public function test_completed_purchase_cannot_be_reverted_after_batch_is_used_in_a_sale(): void
+    {
+        $purchase = $this->createPendingPurchase('INV-PURCHASE-STATUS-003', 'BATCH-STATUS-003', 5);
+        $item = Item::where('item_code', 'MED-QA')->firstOrFail();
+        $this->actingAs($this->admin)->put(route('purchases.status.update'), [
+            'purchase_ids' => [$purchase->id],
+            'status' => 'completed',
+        ])->assertRedirect(route('transactions.pembelian.index'));
+
+        $batch = BatchObat::where('batch_number', 'BATCH-STATUS-003')->firstOrFail();
+        $sale = Penjualan::create([
+            'transaction_number' => 'SALE-STATUS-003',
+            'user_id' => $this->admin->id,
+            'subtotal' => 5000,
+            'discount' => 0,
+            'tax' => 0,
+            'packaging_fee' => 0,
+            'total' => 5000,
+            'amount_paid' => 5000,
+            'change' => 0,
+            'status' => 'completed',
+        ]);
+        DetailPenjualan::create([
+            'penjualan_id' => $sale->id,
+            'item_id' => $item->id,
+            'batch_obat_id' => $batch->id,
+            'quantity' => 1,
+            'unit_price' => 5000,
+            'subtotal' => 5000,
+        ]);
+        $batch->decrement('quantity', 1);
+        $item->decrement('stock', 1);
+
+        $this->from(route('transactions.pembelian.index'))
+            ->put(route('purchases.status.update'), [
+                'purchase_ids' => [$purchase->id],
+                'status' => 'pending',
+            ])
+            ->assertRedirect(route('transactions.pembelian.index'))
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('completed', $purchase->fresh()->status);
+        $this->assertSame(4, $batch->fresh()->quantity);
+        $this->assertSame(4, $item->fresh()->stock);
+    }
+
+    public function test_only_admin_can_change_purchase_status_and_target_status_is_validated(): void
+    {
+        $purchase = $this->createPendingPurchase('INV-PURCHASE-STATUS-004', 'BATCH-STATUS-004', 2);
+
+        $this->actingAs($this->kasir)
+            ->put(route('purchases.status.update'), [
+                'purchase_ids' => [$purchase->id],
+                'status' => 'completed',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->from(route('transactions.pembelian.index'))
+            ->put(route('purchases.status.update'), [
+                'purchase_ids' => [$purchase->id],
+                'status' => 'cancelled',
+            ])
+            ->assertRedirect(route('transactions.pembelian.index'))
+            ->assertSessionHasErrors('status');
+        $this->assertSame('pending', $purchase->fresh()->status);
+        $this->assertSame(0, Item::where('item_code', 'MED-QA')->value('stock'));
+    }
+
+    public function test_purchase_status_bar_is_rendered_and_invalid_selection_returns_to_the_list_safely(): void
+    {
+        $purchase = $this->createPendingPurchase('INV-PURCHASE-STATUS-005', 'BATCH-STATUS-005', 2);
+
+        $this->actingAs($this->admin)
+            ->get(route('transactions.pembelian.index'))
+            ->assertOk()
+            ->assertSee('data-purchase-status-bar', false)
+            ->assertSee('Menunggu Pembayaran')
+            ->assertSee('Simpan Status');
+
+        $this->from(route('transactions.pembelian.index'))
+            ->put(route('purchases.status.update'), [
+                'purchase_ids' => 'invalid',
+                'status' => 'completed',
+            ])
+            ->assertRedirect(route('transactions.pembelian.index'))
+            ->assertSessionHasErrors('purchase_ids');
+
+        $this->get(route('transactions.pembelian.index'))
+            ->assertOk();
+        $this->assertSame('pending', $purchase->fresh()->status);
+    }
+
     public function test_only_admin_can_write_supplier_item_and_purchase_data(): void
     {
         $supplier = $this->createSupplier();
@@ -312,5 +476,30 @@ class MasterDataTest extends TestCase
             'is_controlled' => false,
             'is_active' => true,
         ]);
+    }
+
+    private function createPendingPurchase(string $purchaseNumber, string $batchNumber, int $quantity): Pembelian
+    {
+        $supplier = $this->createSupplier();
+        $item = $this->createItem();
+        $purchase = Pembelian::create([
+            'supplier_id' => $supplier->id,
+            'user_id' => $this->admin->id,
+            'purchase_number' => $purchaseNumber,
+            'purchase_date' => today(),
+            'total' => $quantity * 1000,
+            'status' => 'pending',
+        ]);
+        $purchase->details()->create([
+            'item_id' => $item->id,
+            'batch_number' => $batchNumber,
+            'expiration_date' => today()->addYear(),
+            'quantity' => $quantity,
+            'unit_price' => 1000,
+            'discount' => 0,
+            'subtotal' => $quantity * 1000,
+        ]);
+
+        return $purchase;
     }
 }

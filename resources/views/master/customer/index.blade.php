@@ -1,278 +1,106 @@
 @extends('layouts.app')
 
 @section('title', 'Data Pelanggan | PharmaPOS')
-
 @section('breadcrumb', 'Home / Customer')
 
 @section('content')
 <div class="space-y-6">
-    <!-- Header: Title, Subtitle, Add Button -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <h1 class="text-2xl font-bold text-[#006680] tracking-tight">Data Pelanggan</h1>
-            <p class="text-sm text-slate-500 mt-1">Kelola data pasien dan anggota loyalitas apotek.</p>
+            <h1 class="text-2xl font-bold tracking-tight text-[#006680]">Data Pelanggan</h1>
+            <p class="mt-1 text-sm text-slate-500">Kelola akun member dan poin loyalitas pelanggan.</p>
         </div>
-        <div>
-            <button type="button"
-                    class="bg-[#006680] hover:bg-[#004d60] text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-                </svg>
-                <span>Tambah Pelanggan</span>
-            </button>
-        </div>
+        @role('admin')
+        <a href="{{ route('customers.create') }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#006680] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#004d60]">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+            </svg>
+            Tambah Pelanggan
+        </a>
+        @endrole
     </div>
 
-    <!-- Control Bar: Search Input, Filter Button, Export Button -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <!-- Search Input -->
-        <div class="relative w-full sm:w-96">
-            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-            </div>
-            <input type="text"
-                   placeholder="Cari nama atau no. telepon..."
-                   class="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#006680] focus:border-transparent transition-all shadow-sm">
-        </div>
+    @if (session('status'))
+        <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+    @endif
+    @if ($errors->has('customer'))
+        <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $errors->first('customer') }}</div>
+    @endif
 
-        <!-- Action Buttons: Filter & Export -->
-        <div class="flex items-center gap-2.5">
-            <button type="button"
-                    class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors cursor-pointer">
-                <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                </svg>
-                <span>Filter</span>
-            </button>
-            <button type="button"
-                    class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors cursor-pointer">
-                <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span>Export</span>
-            </button>
-        </div>
-    </div>
+    <form method="GET" action="{{ route('master.customer.index') }}" role="search" class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label for="customer-search" class="sr-only">Cari pelanggan</label>
+        <input id="customer-search" name="search" type="text" value="{{ $search }}" placeholder="Cari nama, no. telepon, ID member, atau email..." class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm focus:border-[#006680] focus:outline-none focus:ring-2 focus:ring-[#006680]/20 sm:max-w-lg">
+        <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">Cari</button>
+        @if ($search !== '')
+            <a href="{{ route('master.customer.index') }}" class="text-sm font-medium text-[#006680] hover:underline">Reset</a>
+        @endif
+    </form>
 
-    <!-- Table Container -->
-    <div class="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
+    <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full border-collapse text-left">
                 <thead>
-                    <tr class="border-b border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-800 tracking-wider">
-                        <th class="py-3.5 px-6">Nama Pelanggan</th>
-                        <th class="py-3.5 px-6">No. Telepon</th>
-                        <th class="py-3.5 px-6">Alamat</th>
-                        <th class="py-3.5 px-6 text-center">Aksi</th>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-600">
+                        <th class="px-5 py-3.5">Pelanggan / ID Member</th>
+                        <th class="px-5 py-3.5">Kontak & Akun Login</th>
+                        <th class="px-5 py-3.5">Poin / Tier</th>
+                        <th class="px-5 py-3.5">Status Akun</th>
+                        @role('admin')<th class="px-5 py-3.5 text-center">Aksi</th>@endrole
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
-                    <!-- Row 1: Budi Santoso -->
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-10 h-10 rounded-lg bg-[#006680] text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm">
-                                    AS
+                    @forelse ($customers as $customer)
+                        <tr class="align-top transition-colors hover:bg-slate-50/70">
+                            <td class="px-5 py-4">
+                                <div class="font-semibold text-slate-900">{{ $customer->name }}</div>
+                                <div class="mt-1 text-xs text-slate-500">{{ $customer->member_code }}</div>
+                                @if ($customer->address)
+                                    <div class="mt-1 max-w-xs text-xs text-slate-500">{{ $customer->address }}</div>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 text-slate-600">
+                                <div>{{ $customer->phone }}</div>
+                                <div class="mt-1 text-xs text-slate-500">{{ $customer->user?->email ?? 'Belum ada akun login' }}</div>
+                            </td>
+                            <td class="px-5 py-4">
+                                <div class="font-semibold text-slate-800">{{ number_format($customer->reward_points) }} poin</div>
+                                <div class="mt-1 text-xs text-slate-500">{{ $customer->membership_tier }}</div>
+                            </td>
+                            <td class="px-5 py-4">
+                                @if ($customer->user?->is_active)
+                                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Aktif</span>
+                                @elseif ($customer->user)
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">Nonaktif</span>
+                                @else
+                                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Belum terhubung</span>
+                                @endif
+                            </td>
+                            @role('admin')
+                            <td class="px-5 py-4">
+                                <div class="flex items-center justify-center gap-3">
+                                    <a href="{{ route('customers.edit', $customer) }}" class="font-medium text-[#006680] hover:underline">Edit</a>
+                                    <form method="POST" action="{{ route('customers.destroy', $customer) }}" onsubmit="return confirm('Hapus data pelanggan ini? Akun login terkait juga akan dihapus.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="font-medium text-rose-600 hover:underline">Hapus</button>
+                                    </form>
                                 </div>
-                                <div>
-                                    <div class="font-bold text-slate-900 text-sm">Budi Santoso</div>
-                                    <div class="text-xs text-slate-400 font-normal">ID: CUST-001</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            0812-3456-7890
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            Jl. Merdeka No. 45, Jakarta Selatan
-                        </td>
-                        <td class="py-4 px-6 text-center">
-                            <div class="inline-flex flex-col items-center justify-center gap-2">
-                                <button type="button" class="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer" title="Edit">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
-                                </button>
-                                <button type="button" class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Hapus">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 2: Siti Wijaya -->
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-10 h-10 rounded-lg bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
-                                    SW
-                                </div>
-                                <div>
-                                    <div class="font-bold text-slate-900 text-sm">Siti Wijaya</div>
-                                    <div class="text-xs text-slate-400 font-normal">ID: CUST-002</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            0856-7890-1234
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            Komp. Mawar Blok B/12, Depok
-                        </td>
-                        <td class="py-4 px-6 text-center">
-                            <div class="inline-flex flex-col items-center justify-center gap-2">
-                                <button type="button" class="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer" title="Edit">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
-                                </button>
-                                <button type="button" class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Hapus">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 3: Andi Rahman -->
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-10 h-10 rounded-lg bg-[#006680] text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm">
-                                    AR
-                                </div>
-                                <div>
-                                    <div class="font-bold text-slate-900 text-sm">Andi Rahman</div>
-                                    <div class="text-xs text-slate-400 font-normal">ID: CUST-003</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            0811-2233-4455
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            Jl. Sudirman Gg. 4, Tangerang
-                        </td>
-                        <td class="py-4 px-6 text-center">
-                            <div class="inline-flex flex-col items-center justify-center gap-2">
-                                <button type="button" class="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer" title="Edit">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
-                                </button>
-                                <button type="button" class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Hapus">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 4: Dewi Ningsih -->
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-10 h-10 rounded-lg bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
-                                    DN
-                                </div>
-                                <div>
-                                    <div class="font-bold text-slate-900 text-sm">Dewi Ningsih</div>
-                                    <div class="text-xs text-slate-400 font-normal">ID: CUST-004</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            0899-8877-6655
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            Perumahan Griya Indah 2, Bekasi
-                        </td>
-                        <td class="py-4 px-6 text-center">
-                            <div class="inline-flex flex-col items-center justify-center gap-2">
-                                <button type="button" class="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer" title="Edit">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
-                                </button>
-                                <button type="button" class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Hapus">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 5: Rizal Kurniawan -->
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-10 h-10 rounded-lg bg-[#006680] text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm">
-                                    RK
-                                </div>
-                                <div>
-                                    <div class="font-bold text-slate-900 text-sm">Rizal Kurniawan</div>
-                                    <div class="text-xs text-slate-400 font-normal">ID: CUST-005</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            0813-5544-3322
-                        </td>
-                        <td class="py-4 px-6 text-slate-600">
-                            Apartemen Green Park Lt. 8, Jakarta Pusat
-                        </td>
-                        <td class="py-4 px-6 text-center">
-                            <div class="inline-flex flex-col items-center justify-center gap-2">
-                                <button type="button" class="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer" title="Edit">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
-                                </button>
-                                <button type="button" class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Hapus">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
+                            </td>
+                            @endrole
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ auth()->user()->hasRole('admin') ? 5 : 4 }}" class="px-5 py-10 text-center text-sm text-slate-500">
+                                Belum ada data pelanggan yang cocok.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
-
-        <!-- Table Footer / Pagination -->
-        <div class="px-6 py-3.5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-            <div>
-                Showing 1-5 of 1,248 customers
-            </div>
-            <div class="flex items-center gap-1.5">
-                <button type="button" class="px-2.5 py-1 rounded border border-slate-200 text-slate-400 hover:bg-slate-50 transition-colors cursor-pointer" disabled>
-                    &lt;
-                </button>
-                <button type="button" class="px-3 py-1 rounded bg-[#006680] text-white font-medium shadow-sm cursor-pointer">
-                    1
-                </button>
-                <button type="button" class="px-3 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
-                    2
-                </button>
-                <button type="button" class="px-3 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
-                    3
-                </button>
-                <span class="px-1 text-slate-400">...</span>
-                <button type="button" class="px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
-                    250
-                </button>
-                <button type="button" class="px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer">
-                    &gt;
-                </button>
-            </div>
+        <div class="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-5 py-3.5 text-sm text-slate-500 sm:flex-row">
+            <span>Menampilkan {{ $customers->firstItem() ?? 0 }}-{{ $customers->lastItem() ?? 0 }} dari {{ $customers->total() }} pelanggan</span>
+            {{ $customers->links() }}
         </div>
     </div>
 </div>

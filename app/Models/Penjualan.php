@@ -16,6 +16,8 @@ class Penjualan extends Model
         'customer_id',
         'subtotal',
         'discount',
+        'loyalty_points_redeemed',
+        'loyalty_discount',
         'tax',
         'packaging_fee',
         'total',
@@ -29,6 +31,8 @@ class Penjualan extends Model
         return [
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
+            'loyalty_points_redeemed' => 'integer',
+            'loyalty_discount' => 'decimal:2',
             'tax' => 'decimal:2',
             'packaging_fee' => 'decimal:2',
             'total' => 'decimal:2',

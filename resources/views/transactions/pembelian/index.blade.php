@@ -15,6 +15,11 @@
     @if (session('status'))
         <div role="status" class="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
     @endif
+    @if ($errors->any())
+        <div role="alert" class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
     <div class="grid gap-4 md:grid-cols-3">
         <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
@@ -37,11 +42,17 @@
         <button class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">Cari</button>
     </form>
 
-    <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+    <form id="purchase-status-form" method="POST" action="{{ route('purchases.status.update') }}">
+        @csrf
+        @method('PUT')
+        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[700px] text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-700">
                     <tr>
+                        <th class="w-12 px-4 py-3.5 text-center">
+                            <span class="sr-only">Pilih</span>
+                        </th>
                         <th class="px-5 py-3.5">No. Nota</th>
                         <th class="px-5 py-3.5">Tanggal</th>
                         <th class="px-5 py-3.5">Supplier</th>
@@ -53,6 +64,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($purchases as $purchase)
                         <tr>
+                            <td class="px-4 py-4 text-center">
+                                <input type="checkbox" name="purchase_ids[]" value="{{ $purchase->id }}" data-purchase-checkbox @checked(in_array($purchase->id, (array) old('purchase_ids', []))) aria-label="Pilih pembelian {{ $purchase->purchase_number }}" class="rounded border-slate-300 text-[#006680] focus:ring-[#006680]">
+                            </td>
                             <td class="px-5 py-4 font-semibold text-[#006680]">{{ $purchase->purchase_number }}</td>
                             <td class="px-5 py-4 text-slate-600">{{ $purchase->purchase_date->format('d M Y') }}</td>
                             <td class="px-5 py-4 font-medium text-slate-800">{{ $purchase->supplier->name }}</td>
@@ -65,7 +79,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-5 py-12 text-center text-slate-500">Belum ada transaksi pembelian.</td></tr>
+                        <tr><td colspan="7" class="px-5 py-12 text-center text-slate-500">Belum ada transaksi pembelian.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -74,6 +88,47 @@
             <p>Menampilkan {{ $purchases->firstItem() ?? 0 }} hingga {{ $purchases->lastItem() ?? 0 }} dari {{ number_format($purchases->total(), 0, ',', '.') }} pembelian</p>
             {{ $purchases->links() }}
         </div>
-    </div>
+        </div>
+
+        <div data-purchase-status-bar class="fixed inset-x-0 bottom-4 z-40 mx-auto hidden max-w-3xl px-4 sm:bottom-6">
+            <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm font-semibold text-slate-700">
+                    <span data-selected-count>0</span> pembelian dipilih
+                </p>
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <label for="purchase-status" class="sr-only">Status pembelian baru</label>
+                    <select id="purchase-status" name="status" required data-purchase-status class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#006680] focus:outline-none focus:ring-2 focus:ring-[#006680]/20">
+                        <option value="">Pilih status baru</option>
+                        <option value="pending" @selected(old('status') === 'pending')>Menunggu Pembayaran</option>
+                        <option value="completed" @selected(old('status') === 'completed')>Selesai</option>
+                    </select>
+                    <button type="submit" data-purchase-submit disabled class="rounded-lg bg-[#006680] px-4 py-2 text-sm font-semibold text-white hover:bg-[#004d60] disabled:cursor-not-allowed disabled:opacity-50">
+                        Simpan Status
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const purchaseCheckboxes = document.querySelectorAll('[data-purchase-checkbox]');
+    const statusBar = document.querySelector('[data-purchase-status-bar]');
+    const selectedCount = document.querySelector('[data-selected-count]');
+    const statusSelect = document.querySelector('[data-purchase-status]');
+    const submitButton = document.querySelector('[data-purchase-submit]');
+
+    function updatePurchaseStatusBar() {
+        const selected = document.querySelectorAll('[data-purchase-checkbox]:checked').length;
+        selectedCount.textContent = selected;
+        statusBar.classList.toggle('hidden', selected === 0);
+        submitButton.disabled = selected === 0 || statusSelect.value === '';
+    }
+
+    purchaseCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', updatePurchaseStatusBar));
+    statusSelect.addEventListener('change', updatePurchaseStatusBar);
+    updatePurchaseStatusBar();
+</script>
+@endpush

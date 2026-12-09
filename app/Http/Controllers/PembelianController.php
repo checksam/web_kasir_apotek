@@ -39,7 +39,7 @@ class PembelianController extends Controller
                 ->sum('total'),
             'pendingCount' => Pembelian::where('status', 'pending')->count(),
             'receivedCount' => Pembelian::where('status', 'completed')
-                ->whereDate('purchase_date', '>=', today()->subDays(30))
+                ->whereDate('updated_at', '>=', today()->subDays(30))
                 ->count(),
         ]);
     }
@@ -57,6 +57,144 @@ class PembelianController extends Controller
         $purchase->load(['supplier', 'details.item']);
 
         return view('transactions.pembelian.show', compact('purchase'));
+    }
+
+    public function updateStatus(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'purchase_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'purchase_ids.*' => ['required', 'integer', 'distinct', 'exists:pembelian,id'],
+            'status' => ['required', Rule::in(['pending', 'completed'])],
+        ]);
+
+        $purchaseIds = collect($validated['purchase_ids'])->map(fn ($id) => (int) $id)->sort()->values();
+        $targetStatus = $validated['status'];
+        $updatedCount = DB::transaction(function () use ($purchaseIds, $targetStatus): int {
+            $purchases = Pembelian::query()
+                ->whereIn('id', $purchaseIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($purchases->count() !== $purchaseIds->count()) {
+                throw ValidationException::withMessages([
+                    'purchase_ids' => 'Salah satu pembelian tidak lagi tersedia.',
+                ]);
+            }
+
+            $updated = 0;
+            foreach ($purchaseIds as $purchaseId) {
+                $purchase = $purchases->get($purchaseId);
+                if (! in_array($purchase->status, ['pending', 'completed'], true)) {
+                    throw ValidationException::withMessages([
+                        'status' => "Status pembelian {$purchase->purchase_number} tidak dikenali.",
+                    ]);
+                }
+
+                if ($purchase->status === $targetStatus) {
+                    continue;
+                }
+
+                $details = $purchase->details()->orderBy('id')->lockForUpdate()->get();
+                if ($details->isEmpty()) {
+                    throw ValidationException::withMessages([
+                        'purchase_ids' => "Pembelian {$purchase->purchase_number} tidak memiliki detail barang.",
+                    ]);
+                }
+
+                $itemIds = $details->pluck('item_id')->unique()->sort()->values();
+                $items = Item::query()
+                    ->whereIn('id', $itemIds)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                if ($items->count() !== $itemIds->count()) {
+                    throw ValidationException::withMessages([
+                        'purchase_ids' => "Barang pada pembelian {$purchase->purchase_number} tidak lagi tersedia.",
+                    ]);
+                }
+
+                if ($targetStatus === 'completed') {
+                    $batchNumbers = $details->pluck('batch_number');
+                    if (BatchObat::query()->whereIn('batch_number', $batchNumbers)->exists()) {
+                        throw ValidationException::withMessages([
+                            'status' => "Batch pembelian {$purchase->purchase_number} sudah tercatat; stok tidak ditambahkan ulang.",
+                        ]);
+                    }
+
+                    foreach ($details as $detail) {
+                        BatchObat::create([
+                            'item_id' => $detail->item_id,
+                            'batch_number' => $detail->batch_number,
+                            'quantity' => $detail->quantity,
+                            'received_at' => $purchase->purchase_date,
+                            'expiration_date' => $detail->expiration_date,
+                        ]);
+
+                        $items->get($detail->item_id)->increment('stock', $detail->quantity);
+                        $items->get($detail->item_id)->update(['harga_beli' => $detail->unit_price]);
+                    }
+                } else {
+                    $batches = BatchObat::query()
+                        ->whereIn('batch_number', $details->pluck('batch_number'))
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                        ->keyBy('batch_number');
+
+                    if ($batches->count() !== $details->count()) {
+                        throw ValidationException::withMessages([
+                            'status' => "Batch pembelian {$purchase->purchase_number} tidak lengkap; status tidak dapat dikembalikan.",
+                        ]);
+                    }
+
+                    foreach ($details as $detail) {
+                        $batch = $batches->get($detail->batch_number);
+                        if (
+                            (int) $batch->item_id !== (int) $detail->item_id
+                            || $batch->quantity !== $detail->quantity
+                            || $batch->saleDetails()->exists()
+                        ) {
+                            throw ValidationException::withMessages([
+                                'status' => "Stok batch pembelian {$purchase->purchase_number} sudah berubah atau terpakai.",
+                            ]);
+                        }
+                    }
+
+                    $quantitiesByItem = $details->groupBy('item_id')
+                        ->map(fn ($itemDetails) => $itemDetails->sum('quantity'));
+                    foreach ($quantitiesByItem as $itemId => $quantity) {
+                        if ($items->get($itemId)->stock < $quantity) {
+                            throw ValidationException::withMessages([
+                                'status' => "Stok barang pada pembelian {$purchase->purchase_number} tidak mencukupi untuk membatalkan penerimaan.",
+                            ]);
+                        }
+                    }
+
+                    foreach ($batches as $batch) {
+                        $batch->delete();
+                    }
+                    foreach ($quantitiesByItem as $itemId => $quantity) {
+                        $items->get($itemId)->decrement('stock', $quantity);
+                    }
+                }
+
+                $purchase->update(['status' => $targetStatus]);
+                $updated++;
+            }
+
+            return $updated;
+        });
+
+        $statusLabel = $targetStatus === 'completed' ? 'Selesai' : 'Menunggu Pembayaran';
+
+        return redirect()->route('transactions.pembelian.index')
+            ->with('status', $updatedCount > 0
+                ? "{$updatedCount} status pembelian berhasil diubah menjadi {$statusLabel}."
+                : 'Tidak ada perubahan status pembelian.');
     }
 
     public function store(Request $request): RedirectResponse

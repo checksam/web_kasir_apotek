@@ -50,9 +50,9 @@
                 </div>
             @endif
 
-            <!-- Field: Nama Pengguna -->
+            <!-- Field: Email -->
             <div>
-                <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pengguna</label>
+                <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
                 <div class="relative">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -61,9 +61,10 @@
                     </div>
                     <input id="email"
                            name="email"
-                           type="text"
+                           type="email"
+                           autocomplete="email"
                            value="{{ old('email') }}"
-                           placeholder="Masukkan nama pengguna"
+                           placeholder="Masukkan email terdaftar"
                            required
                            autofocus
                            class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50/50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#006680] focus:border-transparent transition-colors">
@@ -84,19 +85,20 @@
                            type="password"
                            placeholder="Masukkan kata sandi"
                            required
-                           class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50/50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#006680] focus:border-transparent transition-colors">
+                           class="w-full pl-10 pr-11 py-2.5 bg-slate-50/50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#006680] focus:border-transparent transition-colors">
+                    <button type="button" data-toggle-password aria-controls="password" aria-label="Tampilkan password" class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-slate-500 hover:text-[#006680] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#006680]">
+                        <svg data-eye-icon class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5" stroke-width="1.8"/></svg>
+                        <svg data-eye-off-icon class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6 0 9.5 6 9.5 6a16.7 16.7 0 0 1-3.1 3.7M6.2 6.2C3.9 7.7 2.5 12 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.6"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                    </button>
                 </div>
             </div>
 
-            <!-- Checkbox & Forgot Password -->
-            <div class="flex items-center justify-between pt-1 text-sm">
+            <!-- Remember Me -->
+            <div class="flex items-center pt-1 text-sm">
                 <label class="flex items-center gap-2 cursor-pointer text-slate-600 text-xs sm:text-sm">
                     <input type="checkbox" name="remember" class="w-4 h-4 rounded border-slate-300 text-[#006680] focus:ring-[#006680]">
                     <span>Ingat saya</span>
                 </label>
-                <a href="#" class="text-xs sm:text-sm font-medium text-[#006680] hover:text-[#004d60] hover:underline">
-                    Lupa sandi?
-                </a>
             </div>
 
             <!-- Submit Button -->
@@ -118,5 +120,17 @@
         <p>© 2026 PharmaPOS. Hak cipta dilindungi.</p>
     </div>
 
+<script>
+document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const input = document.getElementById(button.getAttribute('aria-controls'));
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        button.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
+        button.querySelector('[data-eye-icon]').classList.toggle('hidden', visible);
+        button.querySelector('[data-eye-off-icon]').classList.toggle('hidden', !visible);
+    });
+});
+</script>
 </body>
 </html>
